@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>
+        PRAKASH VIP PREDICTOR V2.0
+    </title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&amp;display=swap" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        /* Header without glow or animation */
+        .header {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #ff0000, #ff9900, #33ff00, #00ffff, #0066ff, #cc00ff, #ff0099);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+            padding: 10px;
+        }
+
+        /* Glassmorphism base without glow */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Navigation bar with icons */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+
+        .bottom-nav button {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            color: #fff;
+            border: none;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .bottom-nav button:hover,
+        .bottom-nav button.active {
+            background: rgba(0, 255, 234, 0.1);
+            color: #00ffea;
+        }
+
+        .bottom-nav .icon {
+            font-size: 24px;
+        }
+
+        /* Pages */
+        .page {
+            display: none;
+            min-height: 100vh;
+            padding: 20px 10px 80px 10px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Home page elements */
+        .home-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .overlay-box {
+            display: inline-block;
+            margin: 10px;
+            padding: 24px;
+            font-size: 20px;
+            font-weight: bold;
+            min-width: 220px;
+            border-radius: 20px;
+        }
+
+        #periodBox {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.1), rgba(255, 153, 0, 0.1));
+            color: #ff9900;
+        }
+
+        #predBox {
+            background: linear-gradient(135deg, rgba(51, 255, 0, 0.1), rgba(0, 255, 255, 0.1));
+            color: #00ff00;
+            font-size: 28px;
+        }
+
+        #confBox, #liveTime {
+            margin: 10px;
+            padding: 18px;
+            font-size: 16px;
+            background: rgba(0, 255, 234, 0.05);
+            color: #00ffea;
+        }
+
+        /* History cards */
+        .hist-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .hist-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            gap: 12px;
+            border-radius: 12px;
+            background: rgba(0, 255, 234, 0.05);
+        }
+
+        .hist-card .period,
+        .hist-card .pred,
+        .hist-card .actual {
+            flex: 1;
+            font-size: 14px;
+            text-align: left;
+            color: #fff;
+        }
+
+        .hist-card .status {
+            font-size: 24px;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .status.pending { color: #ffd700; }
+        .status.win { color: #00ff00; }
+        .status.loss { color: #ff0000; }
+        .status.skip { color: #ff00ff; }
+
+        /* Chart */
+        #trendChart {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 10px;
+            max-width: 100%;
+            margin-top: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .overlay-box { display: block; margin: 10px auto; max-width: 300px; }
+            .hist-card { flex-direction: column; text-align: center; gap: 8px; }
+            .header { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        PRAKASH VIP PREDICTOR V2.0
+    </div>
+
+    <div id="homePage" class="page active">
+        <div class="home-content">
+            <div class="glass overlay-box" id="periodBox">Current Period: Loading...</div>
+            <div class="glass overlay-box" id="predBox">Prediction: --</div>
+            <div class="glass" id="confBox">Confidence: --%</div>
+            <div class="glass" id="liveTime">Time: --:--:--</div>
+            <canvas height="120" id="trendChart" width="400"></canvas>
+        </div>
+    </div>
+
+    <div id="historyPage" class="page">
+        <div class="hist-container glass" id="histContainer">
+            <div style="padding: 20px; color: #888;">Loading history...</div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button id="homeBtn" class="active">
+            <span class="icon">🏠</span>
+            Home
+        </button>
+        <button id="histBtn">
+            <span class="icon">📊</span>
+            History
+        </button>
+    </nav>
+
+    <script>
+        const CURRENT_API = 'https://api.bdg88zf.com/api/webapi/GetGameIssue';
+        const HISTORY_API = 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json';
+
+        const REQUEST_DATA = {
+            typeId: 1,
+            language: 0,
+            random: "e7fe6c090da2495ab8290dac551ef1ed",
+            signature: "1F390E2B2D8A55D693E57FD905AE73A7",
+            timestamp: 1723726679
+        };
+
+        let predictionHistory = [];
+        let chart;
+        let currentPage = "home";
+
+        function getBigSmall(num) { return num >= 5 ? "Big" : "Small"; }
+
+        function getStreak(arr) {
+            if (arr.length === 0) return 0;
+            let streak = 1;
+            for (let i = 1; i < arr.length; i++) {
+                if (arr[i] === arr[i - 1]) streak++;
+                else break;
+            }
+            return streak;
+        }
+
+        function predict(history, currentPeriod) {
+            if (history.length < 5 || !currentPeriod) return { text: "Analyzing...", conf: "--" };
+
+            // Big/Small logic only
+            const periodStr = currentPeriod.toString();
+            const periodDigits = periodStr.slice(-5).split('').map(Number);
+            const periodSum = periodDigits.reduce((sum, digit) => sum + digit, 0);
+            const lastFiveNumbers = history.slice(0, 5).map(h => h.number);
+            const numbersSum = lastFiveNumbers.reduce((sum, num) => sum + num, 0);
+            const totalSum = periodSum + numbersSum;
+            const divisionResult = totalSum / 3;
+            const lastDigit = Math.floor(divisionResult % 10);
+            let prediction = (lastDigit >= 0 && lastDigit <= 4) ? "Small" : "Big";
+
+            // Historical confidence
+            const historicalSizes = history.slice(0, 5).map(h => getBigSmall(h.number));
+            const matchingPredictions = historicalSizes.filter(size => size === prediction).length;
+            let conf = Math.floor((matchingPredictions / 5) * 60 + 35);
+
+            // Enhanced pattern: Streak analysis
+            const lastSizes = history.slice(0, 5).map(h => h.size);
+            const streak = getStreak(lastSizes);
+            if (streak >= 3) {
+                prediction = prediction === "Big" ? "Small" : "Big"; // Predict opposite on high streak
+                conf = Math.min(conf, 70);
+            }
+
+            // Additional trend: Alternating pattern check
+            let alternates = 0;
+            for (let i = 1; i < lastSizes.length; i += 2) {
+                if (lastSizes[i] !== lastSizes[i - 1]) alternates++;
+            }
+            if (alternates >= 2 && conf > 50) {
+                conf += 10; // Boost if alternating trend
+            }
+
+            // Skip if low confidence
+            if (conf < 40) {
+                prediction = "Skip";
+                conf = 0;
+            }
+
+            return { text: prediction, conf: Math.min(conf, 95) };
+        }
+
+        function updateLiveTime() {
+            document.getElementById("liveTime").innerText = "Time: " + new Date().toLocaleTimeString('en-GB');
+        }
+
+        async function fetchData() {
+            try {
+                const periodRes = await fetch(CURRENT_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(REQUEST_DATA)
+                });
+                const periodData = await periodRes.json();
+                const period = periodData?.data?.issueNumber || "Unavailable";
+                document.getElementById("periodBox").innerText = `Current Period: ${period}`;
+
+                const res = await fetch(HISTORY_API + '?ts=' + Date.now());
+                const data = await res.json();
+                const history = data.data.list.slice(0, 10).map(item => {
+                    const num = parseInt(item.number);
+                    return { 
+                        period: item.issueNumber, 
+                        number: num, 
+                        size: getBigSmall(num) 
+                    };
+                });
+
+                const prediction = predict(history, period);
+                document.getElementById("predBox").innerText = `Prediction: ${prediction.text}`;
+                document.getElementById("confBox").innerText = `Confidence: ${prediction.conf}%`;
+
+                if (prediction.text !== "Analyzing..." && period !== "Unavailable") {
+                    if (!predictionHistory.find(p => p.period === period)) {
+                        const newPred = {
+                            period: period,
+                            prediction: prediction.text,
+                            actual: "--",
+                            status: prediction.text === "Skip" ? "Skip" : "Pending",
+                            mode: "size"
+                        };
+                        predictionHistory.unshift(newPred);
+                        if (predictionHistory.length > 20) predictionHistory.pop();
+                    }
+                }
+
+                // Update statuses
+                predictionHistory.forEach(ph => {
+                    const match = history.find(h => h.period === ph.period);
+                    if (match && ph.actual === "--") {
+                        ph.actual = match.size;
+                        if (ph.status === "Pending") {
+                            ph.status = (ph.prediction === ph.actual) ? "Win" : "Loss";
+                        }
+                        // Skip remains Skip
+                    }
+                });
+
+                // Render current page
+                if (currentPage === "home") {
+                    renderChart(history);
+                } else {
+                    renderHistory();
+                }
+            } catch (e) {
+                document.getElementById("predBox").innerText = "Prediction Error";
+            }
+        }
+
+        function renderHistory() {
+            const container = document.getElementById("histContainer");
+            container.innerHTML = "";
+            if (predictionHistory.length === 0) {
+                container.innerHTML = "<div style='padding: 20px; color: #888;'>No predictions yet</div>";
+                return;
+            }
+            predictionHistory.forEach(item => {
+                let icon = "⏳";
+                let statusClass = "pending";
+                if (item.status !== "Pending") {
+                    if (item.status === "Win") {
+                        icon = "✅";
+                        statusClass = "win";
+                    } else if (item.status === "Loss") {
+                        icon = "❌";
+                        statusClass = "loss";
+                    } else {
+                        icon = "⏭️";
+                        statusClass = "skip";
+                    }
+                }
+                const card = document.createElement("div");
+                card.className = "hist-card glass";
+                card.innerHTML = `
+                    <div class="period">Period: ${item.period}</div>
+                    <div class="pred">Pred: ${item.prediction}</div>
+                    <div class="actual">Actual: ${item.actual}</div>
+                    <div class="status ${statusClass}">${icon}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChart(history) {
+            const labels = history.map(h => h.period).reverse();
+            const dataset = history.map(h => h.size === "Big" ? 1 : 0).reverse();
+
+            if (chart) chart.destroy();
+            const ctx = document.getElementById("trendChart").getContext("2d");
+            chart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Big (1) / Small (0)",
+                        data: dataset,
+                        borderColor: "#00ffea",
+                        backgroundColor: "#00ffea20",
+                        fill: false,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: "#00ffea"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: "#fff", font: { size: 12 } } } },
+                    scales: {
+                        x: { 
+                            ticks: { color: "#fff", maxRotation: 45, font: { size: 10 } } 
+                        },
+                        y: { 
+                            ticks: { color: "#fff", stepSize: 1, font: { size: 12 } },
+                            min: 0,
+                            max: 1
+                        }
+                    },
+                    backgroundColor: "transparent"
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById("homeBtn").onclick = () => {
+            currentPage = "home";
+            document.getElementById("homePage").classList.add("active");
+            document.getElementById("historyPage").classList.remove("active");
+            document.getElementById("homeBtn").classList.add("active");
+            document.getElementById("histBtn").classList.remove("active");
+        };
+
+        document.getElementById("histBtn").onclick = () => {
+            currentPage = "history";
+            document.getElementById("historyPage").classList.add("active");
+            document.getElementById("homePage").classList.remove("active");
+            document.getElementById("histBtn").classList.add("active");
+            document.getElementById("homeBtn").classList.remove("active");
+            renderHistory();
+        };
+
+        setInterval(updateLiveTime, 1000);
+        setInterval(fetchData, 10000);
+        fetchData();
+        updateLiveTime();
+    </script>
+</body>
+  </html>
